@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  frontend:
+    build: 
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - DATABASE_URL=postgres://pwnjob:pwnjob_pass@db:5432/pwnjob
+      - SMTP_HOST=mailpit
+      - SMTP_PORT=1025
+      - AI_API_URL=http://host.docker.internal:1234/v1
+    depends_on:
+      - db
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=pwnjob
+      - POSTGRES_PASSWORD=pwnjob_pass
+      - POSTGRES_DB=pwnjob
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025" # Web UI
+      - "1025:1025" # SMTP Relay port
+
+volumes:
+  db-data:
